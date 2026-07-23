@@ -1,0 +1,489 @@
+:root {
+    --bg-color: #36393f;
+    --container-bg: #2f3136;
+    --card-bg: #2f3136;
+    --inner-bg: #202225;
+    --border-color: #40444b;
+    --shadow-color: #18191c;
+    --text-color: #ffffff;
+    --text-muted: #b9bbbe;
+    --blurple: #5865f2;
+    --blurple-hover: #4752c4;
+    --green: #3ba55c;
+    --green-hover: #2d7d46;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-color);
+    background-image: url('https://i.pinimg.com/originals/c1/fc/9d/c1fc9d7f6ae08d56f2b84e81799790a5.gif');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    font-family: 'Whitney', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+/* Discord UI Container */
+.discord-container {
+    background-color: var(--container-bg);
+    border-radius: 0;
+    max-width: 600px;
+    width: 60vw;
+    margin: 40px auto;
+    overflow: visible;
+    box-shadow: 6px 6px 0 var(--shadow-color);
+    border: 2px solid var(--border-color);
+    position: relative;
+}
+
+@media (max-width: 768px) {
+    .discord-container {
+        width: 95vw;
+        margin: 20px auto;
+        box-shadow: 4px 4px 0 var(--shadow-color);
+    }
+}
+
+@media (max-width: 480px) {
+    .discord-container {
+        width: 98vw;
+        margin: 10px auto;
+        box-shadow: 3px 3px 0 var(--shadow-color);
+    }
+}
+
+.discord-banner {
+    height: 200px;
+    background-image: url('https://i.pinimg.com/originals/91/fc/5d/91fc5d197c783d67f782d9f25c76819a.gif');
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    border-radius: 0;
+}
+
+@media (max-width: 768px) {
+    .discord-banner {
+        height: 150px;
+    }
+}
+
+@media (max-width: 480px) {
+    .discord-banner {
+        height: 120px;
+    }
+}
+
+.discord-profile {
+    padding: 16px;
+    background-color: var(--container-bg);
+    position: relative;
+    margin-top: -40px;
+    border-radius: 0;
+}
+
+@media (max-width: 768px) {
+    .discord-profile {
+        padding-top: 70px;
+    }
+}
+
+@media (max-width: 480px) {
+    .discord-profile {
+        padding: 12px;
+        padding-top: 60px;
+        margin-top: -30px;
+    }
+}
+
+.discord-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 6px solid var(--container-bg);
+    background-color: var(--container-bg);
+    margin-bottom: 12px;
+    display: block;
+}
+
+@media (max-width: 768px) {
+    .discord-avatar {
+        width: 90px;
+        height: 90px;
+        border-width: 4px;
+    }
+}
+
+@media (max-width: 480px) {
+    .discord-avatar {
+        width: 80px;
+        height: 80px;
+        border-width: 3px;
+    }
+}
+
+/* Header Buttons */
+.discord-buttons-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+}
+
+@media (max-width: 768px) {
+    .discord-buttons-container {
+        left: 16px;
+        right: 16px;
+        justify-content: center;
+    }
+}
+
+.discord-social-tree-btn,
+.discord-blog-btn,
+.back-btn {
+    background-color: var(--blurple);
+    color: white;
+    border: 2px solid var(--blurple-hover);
+    border-radius: 0;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    font-family: 'Courier New', Courier, monospace;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+}
+
+.back-btn {
+    background-color: var(--green);
+    border-color: var(--green-hover);
+}
+
+.discord-social-tree-btn:hover,
+.discord-blog-btn:hover {
+    background-color: var(--blurple-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.back-btn:hover {
+    background-color: var(--green-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+@media (max-width: 768px) {
+    .discord-social-tree-btn,
+    .discord-blog-btn,
+    .back-btn {
+        font-size: 12px;
+        padding: 6px 10px;
+        flex: 0 1 auto;
+        width: auto;
+    }
+}
+
+/* User Info Styling */
+.discord-username {
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-family: 'Courier New', Courier, monospace;
+    letter-spacing: 0.5px;
+}
+
+.discord-discriminator {
+    color: var(--text-muted);
+    font-size: 20px;
+    font-weight: 400;
+}
+
+.discord-verified-badge-animated {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+}
+
+/* Badges section */
+.discord-badges {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.discord-badge {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.discord-badge:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.badge-divider {
+    height: 2px;
+    background-color: var(--border-color);
+    margin: 12px 0;
+    box-shadow: 0 1px 0 var(--shadow-color);
+}
+
+/* Form Sections */
+.discord-section {
+    margin: 16px 0;
+}
+
+.discord-about-card {
+    background-color: var(--card-bg);
+    border-radius: 0;
+    margin-bottom: 16px;
+    border: 2px solid var(--border-color);
+    box-shadow: 4px 4px 0 var(--shadow-color);
+    overflow: hidden;
+}
+
+.card-header {
+    background-color: #202225;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 2px solid var(--shadow-color);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+}
+
+.header-icon {
+    font-size: 16px;
+}
+
+.header-title {
+    color: #8e9297;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.card-content {
+    padding: 16px;
+}
+
+/* Input Fields and Selects */
+.booking-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 480px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+label {
+    color: var(--text-color);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+input, select, textarea {
+    background-color: var(--inner-bg);
+    color: #dcddde;
+    border: 2px solid var(--border-color);
+    border-radius: 0;
+    padding: 12px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.15s ease;
+    box-shadow: inset 2px 2px 0 var(--shadow-color);
+    width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: var(--blurple);
+    color: #ffffff;
+}
+
+select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%238e9297' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
+    background-size: 20px;
+}
+
+textarea {
+    resize: vertical;
+}
+
+.submit-btn {
+    background-color: var(--green);
+    color: white;
+    border: 2px solid var(--green-hover);
+    border-radius: 0;
+    padding: 14px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 3px 3px 0 var(--shadow-color);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.submit-btn:hover {
+    background-color: var(--green-hover);
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--shadow-color);
+}
+
+.submit-btn:active {
+    transform: translate(0, 0);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+/* Custom Alert Overlay */
+.custom-alert-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.custom-alert-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Alert Dialog Box */
+.custom-alert-box {
+    background-color: var(--container-bg);
+    border: 2px solid var(--border-color);
+    box-shadow: 6px 6px 0 var(--shadow-color);
+    width: 90%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: scale(0.9);
+    transition: transform 0.2s ease;
+}
+
+.custom-alert-overlay.active .custom-alert-box {
+    transform: scale(1);
+}
+
+.custom-alert-header {
+    background-color: #202225;
+    padding: 12px 16px;
+    border-bottom: 2px solid var(--shadow-color);
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #8e9297;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.custom-alert-body {
+    padding: 20px 16px;
+    color: #dcddde;
+    font-size: 14px;
+    font-family: 'Courier New', Courier, monospace;
+    line-height: 1.5;
+}
+
+.custom-alert-footer {
+    padding: 12px 16px;
+    display: flex;
+    justify-content: flex-end;
+    background-color: var(--container-bg);
+    border-top: 1px solid var(--border-color);
+}
+
+.alert-btn {
+    background-color: var(--blurple);
+    color: white;
+    border: 2px solid var(--blurple-hover);
+    padding: 8px 16px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    text-transform: uppercase;
+    transition: all 0.15s ease;
+}
+
+.alert-btn:hover {
+    background-color: var(--blurple-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.alert-btn:active {
+    transform: translate(0, 0);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+

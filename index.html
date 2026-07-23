@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book an Appointment | Sahoo Shuvranshu</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/x-icon" href="https://avatars.githubusercontent.com/u/70892515?v=4">
+    <style>
+        /* Custom Alert Overlay */
+        .custom-alert-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .custom-alert-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Alert Dialog Box */
+        .custom-alert-box {
+            background-color: #2f3136;
+            border: 2px solid #40444b;
+            box-shadow: 6px 6px 0 #18191c;
+            width: 90%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: scale(0.9);
+            transition: transform 0.2s ease;
+        }
+
+        .custom-alert-overlay.active .custom-alert-box {
+            transform: scale(1);
+        }
+
+        .custom-alert-header {
+            background-color: #202225;
+            padding: 12px 16px;
+            border-bottom: 2px solid #18191c;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: #8e9297;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .custom-alert-body {
+            padding: 20px 16px;
+            color: #dcddde;
+            font-size: 14px;
+            font-family: 'Courier New', Courier, monospace;
+            line-height: 1.5;
+        }
+
+        .custom-alert-footer {
+            padding: 12px 16px;
+            display: flex;
+            justify-content: flex-end;
+            background-color: #2f3136;
+            border-top: 1px solid #40444b;
+        }
+
+        .alert-btn {
+            background-color: #5865f2;
+            color: white;
+            border: 2px solid #4752c4;
+            padding: 8px 16px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 #18191c;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
+        }
+
+        .alert-btn:hover {
+            background-color: #4752c4;
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 #18191c;
+        }
+
+        .alert-btn:active {
+            transform: translate(0, 0);
+            box-shadow: 2px 2px 0 #18191c;
+        }
+    </style>
+</head>
+<body>
+    <div class="discord-container">
+        <!-- Banner -->
+        <div class="discord-banner"></div>
+
+        <!-- Profile Section -->
+        <div class="discord-profile">
+            <div class="discord-buttons-container">
+                <a href="../socials/index.html" class="discord-social-tree-btn" title="My Socials">
+                    Socials
+                </a>
+                <a href="../blog/index.html" class="discord-blog-btn" title="View Blog">
+                    Blog
+                </a>
+                <a href="../index.html" class="back-btn" title="Back to Home">← Home</a>
+            </div>
+
+            <!-- Avatar -->
+            <img src="https://avatars.githubusercontent.com/u/70892515?v=4" alt="Profile Avatar" class="discord-avatar">
+
+            <!-- Username -->
+            <div class="discord-username">
+                Shuvranshu Sekhar Sahoo<span class="discord-discriminator">#2801</span>
+                <div class="discord-verified-badge-animated" title="Verified Account">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/server/Verified.svg"
+                        alt="Verified" style="width: 100%; height: 100%; display: block;">
+                </div>
+            </div>
+
+            <!-- Badges -->
+            <div class="discord-badges">
+                <!-- Discord Nitro Badge -->
+                <div class="discord-badge" title="Discord Nitro">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/discordnitro.svg"
+                        width="22" height="22" alt="Nitro">
+                </div>
+
+                <!-- HypeSquad Balance Badge -->
+                <div class="discord-badge" title="HypeSquad Balance">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/hypesquadbalance.svg"
+                        width="22" height="22" alt="HypeSquad Balance">
+                </div>
+
+                <!-- Active Developer Badge -->
+                <div class="discord-badge" title="Active Developer">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/activedeveloper.svg"
+                        width="22" height="22" alt="Active Developer">
+                </div>
+
+                <!-- Early Supporter Badge -->
+                <div class="discord-badge" title="Early Supporter">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/discordearlysupporter.svg"
+                        width="22" height="22" alt="Early Supporter">
+                </div>
+
+                <!-- Bug Hunter Tier 1 Badge -->
+                <div class="discord-badge" title="Discord Bug Hunter (Tier 1)">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/discordbughunter1.svg"
+                        width="22" height="22" alt="Bug Hunter Tier 1">
+                </div>
+
+                <!-- Completed a Quest Badge -->
+                <div class="discord-badge" title="Completed a Quest">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/quest.png"
+                        width="22" height="22" alt="Completed a Quest">
+                </div>
+
+                <!-- Orbs Apprentice Badge -->
+                <div class="discord-badge" title="Orbs Apprentice">
+                    <img src="https://raw.githubusercontent.com/PandaDevOfficial/badges-discord/main/assets/orb.svg"
+                        width="22" height="22" alt="Orbs Apprentice">
+                </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="badge-divider"></div>
+
+            <!-- Booking Section -->
+            <div class="discord-section">
+                <div class="discord-about-card">
+                    <div class="card-header">
+                        <span class="header-icon">📅</span>
+                        <span class="header-title">Book a Slot</span>
+                    </div>
+                    <div class="card-content">
+                        <form id="bookingForm" class="booking-form">
+                            <div class="form-group">
+                                <label for="name">Your Name</label>
+                                <input type="text" id="name" name="name" required placeholder="e.g., Jane Doe">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email">Email Address</label>
+                                <input type="email" id="email" name="email" required placeholder="e.g., jane@example.com">
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="date">Select Date</label>
+                                    <input type="date" id="date" name="date" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="time">Select Time</label>
+                                    <select id="time" name="time" required>
+                                        <option value="" disabled selected>Loading slots...</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="platform">Preferred Meeting Platform</label>
+                                <select id="platform" name="platform" required>
+                                    <option value="" disabled selected>Select a platform</option>
+                                    <option value="Google Meet">Google Meet</option>
+                                    <option value="Zoom">Zoom</option>
+                                    <option value="Jitsi Meet">Jitsi Meet</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="notes">Meeting Agenda / Notes</label>
+                                <textarea id="notes" name="notes" rows="4" placeholder="Briefly describe what you'd like to discuss..."></textarea>
+                            </div>
+
+                            <button type="submit" class="submit-btn">Schedule Meeting</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Theme Alert Modal -->
+    <div id="customAlert" class="custom-alert-overlay">
+        <div class="custom-alert-box">
+            <div class="custom-alert-header" id="alertTitle">System Message</div>
+            <div class="custom-alert-body" id="alertMessage">Message body...</div>
+            <div class="custom-alert-footer">
+                <button onclick="closeAlert()" class="alert-btn">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set minimum date to local today timezone-independently
+        const dateObjObj = new Date();
+        const year = dateObjObj.getFullYear();
+        const month = String(dateObjObj.getMonth() + 1).padStart(2, '0');
+        const dayVal = String(dateObjObj.getDate()).padStart(2, '0');
+        const today = `${year}-${month}-${dayVal}`;
+        const dateInput = document.getElementById('date');
+        dateInput.setAttribute('min', today);
+
+        // Fetch and load time slots dynamically
+        fetch('slots.json')
+            .then(res => res.json())
+            .then(slots => {
+                const timeSelect = document.getElementById('time');
+                timeSelect.innerHTML = '<option value="" disabled selected>Choose a slot</option>';
+                slots.forEach(slot => {
+                    const option = document.createElement('option');
+                    option.value = slot.value;
+                    option.textContent = slot.label;
+                    timeSelect.appendChild(option);
+                });
+            })
+            .catch(err => {
+                console.error('Failed to load slots:', err);
+                const timeSelect = document.getElementById('time');
+                timeSelect.innerHTML = '<option value="" disabled selected>Error loading slots</option>';
+            });
+
+        // Custom Alert Helper Functions
+        function showCustomAlert(title, message) {
+            document.getElementById('alertTitle').innerText = title;
+            document.getElementById('alertMessage').innerText = message;
+            document.getElementById('customAlert').classList.add('active');
+        }
+
+        function closeAlert() {
+            document.getElementById('customAlert').classList.remove('active');
+        }
+
+        // Restrict selection to Saturdays and Sundays only
+        dateInput.addEventListener('change', function() {
+            if (!this.value) return;
+            const parts = this.value.split('-');
+            const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+            const day = dateObj.getDay();
+            if (day !== 0 && day !== 6) {
+                showCustomAlert('System Warning', 'Appointments can only be scheduled on Saturdays and Sundays!');
+                this.value = '';
+            }
+        });
+
+        document.getElementById('bookingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const submitBtn = this.querySelector('.submit-btn');
+            const originalBtnText = submitBtn.innerText;
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const date = document.getElementById('date').value;
+            const time = document.getElementById('time').value;
+            const platform = document.getElementById('platform').value;
+            const notes = document.getElementById('notes').value;
+
+            // Submit-time fallback check
+            const parts = date.split('-');
+            const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+            const day = dateObj.getDay();
+            if (day !== 0 && day !== 6) {
+                showCustomAlert('System Warning', 'Appointments can only be scheduled on Saturdays and Sundays!');
+                return;
+            }
+
+            // Set loading state
+            submitBtn.innerText = 'Scheduling...';
+            submitBtn.disabled = true;
+
+            const appointmentData = {
+                name: name,
+                email: email,
+                date: date,
+                time: time,
+                platform: platform,
+                notes: notes || ''
+            };
+
+            // Send to Google Apps Script proxy in the background
+            // REPLACE 'YOUR_APPS_SCRIPT_URL' with your deployed Google Apps Script Web App URL
+            const appsScriptUrl = 'https://script.google.com/macros/s/YOUR_APPS_SCRIPT_DEPLOYMENT_ID/exec';
+
+            fetch(appsScriptUrl, {
+                method: 'POST',
+                mode: 'no-cors', // Supports cross-origin execution safely
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(appointmentData)
+            })
+            .then(() => {
+                showCustomAlert('Success', 'Appointment request submitted successfully! Your booking will sync automatically in the background.');
+                // Reset form
+                document.getElementById('bookingForm').reset();
+                dateInput.setAttribute('min', today);
+            })
+            .catch((error) => {
+                console.error('Booking failed:', error);
+                showCustomAlert('System Error', 'Failed to submit appointment. Please check your connection and try again.');
+            })
+            .finally(() => {
+                submitBtn.innerText = originalBtnText;
+                submitBtn.disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>
