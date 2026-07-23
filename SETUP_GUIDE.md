@@ -148,13 +148,7 @@ The booking system generates links based on the platform selected by the user:
 * **Link Generation:** Google Calendar API handles link generation on Google's servers. 
 * **Details:** The sync script automatically requests event conferencing. A unique Google Meet invitation link is generated and attached to the calendar entry immediately.
 
-### 2. Jitsi Meet
-* **Link Generation:** Jitsi Meet is fully open-source and creates rooms dynamically.
-* **Details:** The system creates a unique URL on the public server:
-  `https://meet.jit.si/SahooShuvranshu-Booking-[Timestamp]-[RandomCode]`
-  This link is added as the event `LOCATION` in your Google Calendar and `.ics` files.
-
-### 3. Zoom
+### 2. Zoom
 * **Link Generation:** Free API generation for Zoom requires complex OAuth configurations.
 * **Fallback Setup:** If you wish to use Zoom, edit your personal meeting room link directly in [slot/scripts/sync_google_calendar.js](file:///d:/Projects/SahooShuvranshu%20Website/slot/scripts/sync_google_calendar.js) (Line 101):
   ```javascript

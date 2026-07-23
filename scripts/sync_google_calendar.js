@@ -97,10 +97,7 @@ async function run() {
         let location = platform || 'None';
         let conferenceData = undefined;
 
-        if (platform === 'Jitsi Meet') {
-            const randomCode = Math.random().toString(36).substring(2, 6);
-            location = `https://meet.jit.si/SahooShuvranshu-Booking-${startDateTime.getTime()}-${randomCode}`;
-        } else if (platform === 'Google Meet') {
+        if (platform === 'Google Meet') {
             location = 'Google Meet';
             conferenceData = {
                 createRequest: {

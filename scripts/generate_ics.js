@@ -48,9 +48,6 @@ const dtEnd = formatICSDate(eventEndDate);
 const uid = `${dtStart}-${Math.random().toString(36).substring(2, 9)}@sahooshuvranshu.website`;
 
 let location = platform || 'None';
-if (platform === 'Jitsi Meet') {
-    location = `https://meet.jit.si/SahooShuvranshu-Booking-${dtStart}-${Math.random().toString(36).substring(2, 6)}`;
-}
 
 // Build standard VEVENT block
 const newEvent = [
