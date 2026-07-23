@@ -58,16 +58,16 @@ By default, the Service Account has no access to your calendar. You must grant i
 
 The booking system sends confirmation emails when bookings succeed. You will need to obtain SMTP credentials from your email provider:
 
-### If using Gmail (Recommended):
-1. Go to your [Google Account Settings](https://myaccount.google.com/).
-2. Enable **2-Step Verification** in the Security tab (required for App Passwords).
-3. Search for **App Passwords** in the search bar.
-4. Create a new App Password (e.g., name it `Slot Booking`).
-5. Copy the generated **16-character code**. This will be your `SMTP_PASSWORD`.
-6. Your Gmail SMTP details:
-   * **SMTP Host:** `smtp.gmail.com`
-   * **SMTP Port:** `587`
-   * **SMTP Username:** Your full Gmail address
+### If using Zoho Mail with your custom domain:
+1. Go to your [Zoho Mail Security Center](https://accounts.zoho.com/).
+2. Enable **Two-Factor Authentication (TFA)** if it is not already active.
+3. Scroll to the **App Passwords** section and click **Generate New Password**.
+4. Enter a name (e.g., `GitHub Actions Booking`) and click **Generate**.
+5. Copy the generated **app-specific password**. This will be your `SMTP_PASSWORD`.
+6. Your Zoho SMTP details:
+   * **SMTP Host:** `smtp.zoho.com` (or `smtp.zoho.in` if your account is registered in India, or `smtp.zoho.eu` in Europe).
+   * **SMTP Port:** `465` (SSL) or `587` (TLS).
+   * **SMTP Username:** Your custom domain email address (e.g., `contact@sahooshuvranshu.is-a.dev`).
 
 ---
 
@@ -83,10 +83,10 @@ Your private keys and credentials must be stored securely. Do **not** commit the
 | :--- | :--- |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | Open the downloaded JSON key file, copy **everything** inside it, and paste it. |
 | `GOOGLE_CALENDAR_ID` | Type `primary` (to sync with your main calendar) or your Gmail address. |
-| `SMTP_SERVER` | Your email provider's SMTP host (e.g., `smtp.gmail.com`). |
-| `SMTP_PORT` | The SMTP port (type `587` for TLS or `465` for SSL). |
-| `SMTP_USERNAME` | Your full email address (e.g., `your-email@gmail.com`). |
-| `SMTP_PASSWORD` | Your email password (or the **16-character Google App Password**). |
+| `SMTP_SERVER` | Type `smtp.zoho.com` (or `smtp.zoho.in`). |
+| `SMTP_PORT` | Type `465` (secure SSL connection) or `587` (TLS connection). |
+| `SMTP_USERNAME` | Your custom Zoho domain email (e.g., `contact@sahooshuvranshu.is-a.dev`). |
+| `SMTP_PASSWORD` | Paste the **app-specific password** generated in Step 3. |
 
 ---
 
