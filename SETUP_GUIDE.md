@@ -1,66 +1,105 @@
-# Google Calendar & Background Sync Setup Guide
+# 📅 Complete Setup Guide: Google Calendar & SMTP Sync
 
-This guide details how to connect your slot booking website to your Google Calendar so appointments are synchronized automatically in real-time in the background (no manual GitHub redirects or issue creation required by visitors!).
+This guide provides step-by-step instructions to configure your slot booking system. Once completed, appointments scheduled on your website will automatically:
+1. Sync to your **Google Calendar** in real-time.
+2. Generate **Google Meet** links automatically if selected.
+3. Dispatch **SMTP Confirmation Emails** to both you and the booker in the background.
 
 ---
 
 ## 🛠️ Step 1: Create a Google Cloud Project & Service Account
 
-Since this backend runs entirely on GitHub Actions, we authenticate using a secure **Google Service Account** (a bot account that you grant access to).
+A Google Service Account is a special "bot" account that allows GitHub Actions to securely interact with your Google Calendar API without exposing your personal Google password.
 
-1. **Open Google Cloud Console:**
-   * Go to [Google Cloud Console](https://console.cloud.google.com/).
-   * Create a new project (e.g., `sahooshuvranshu-booking`).
+1. **Open the Google Cloud Console:**
+   * Go to the [Google Cloud Console](https://console.cloud.google.com/).
+   * If you don't have a project, click the project dropdown in the top-left and select **New Project**. Name it `slot-booking` and click **Create**.
 
-2. **Enable Google Calendar API:**
+2. **Enable the Google Calendar API:**
    * In the top search bar, type **Google Calendar API**.
-   * Click on the API from the search results and click **Enable**.
+   * Click on the API from the list and click the blue **Enable** button.
 
-3. **Create a Service Account:**
-   * Go to **Navigation Menu (☰)** -> **IAM & Admin** -> **Service Accounts**.
+3. **Create the Service Account:**
+   * Go to the Navigation Menu (☰) in the top-left corner -> **IAM & Admin** -> **Service Accounts**.
    * Click **➕ Create Service Account** at the top.
-   * Provide a Service Account name (e.g., `booking-calendar-sync`).
-   * Click **Create and Continue**, then click **Continue** (no special roles are needed).
+   * Enter a name (e.g., `calendar-bot`).
+   * Click **Create and Continue**, then click **Continue** (you do not need to assign project roles).
    * Click **Done**.
 
-4. **Generate the Key File (JSON):**
+4. **Download the Service Account Key:**
    * In the Service Accounts list, click on the email address of the account you just created.
-   * Go to the **Keys** tab.
+   * Go to the **Keys** tab at the top.
    * Click **Add Key** -> **Create new key**.
-   * Select **JSON** as the key type and click **Create**.
-   * A JSON file will download to your computer. **Keep this file secure!**
+   * Choose **JSON** and click **Create**.
+   * A JSON file will download to your computer. Keep this file safe; you will need to copy its contents in Step 3.
 
 ---
 
-## 📅 Step 2: Share Your Google Calendar with the Service Account
+## 📅 Step 2: Share Your Primary Google Calendar
 
-By default, the Service Account has no access to your calendar. You must grant it write access.
+By default, the Service Account has no access to your calendar. You must grant it permission to write events to your calendar.
 
-1. **Get the Service Account Email:**
-   * Open the downloaded JSON key file and copy the value of `"client_email"` (it will look like `booking-calendar-sync@your-project-id.iam.gserviceaccount.com`).
+1. **Copy the Service Account Email:**
+   * Open the downloaded JSON key file and copy the value of `"client_email"` (it will look like `calendar-bot@your-project-id.iam.gserviceaccount.com`).
 
-2. **Grant Calendar Permissions:**
+2. **Add the Service Account to Google Calendar:**
    * Open [Google Calendar](https://calendar.google.com/).
-   * On the left sidebar under "My calendars", hover over your calendar, click the three dots (⋮), and select **Settings and sharing**.
+   * On the left sidebar under "My calendars", hover over your primary calendar (usually named after you), click the three dots (⋮), and select **Settings and sharing**.
    * Scroll down to the **Share with specific people or groups** section.
    * Click **➕ Add people**.
    * Paste the copied `"client_email"` address.
-   * Change permissions to: **Make changes to events** (required for creating appointments).
+   * Under **Permissions**, select **Make changes to events**.
+     * *Note: If you select "See all event details", the sync will fail because the bot will not have permission to write new events.*
    * Click **Send**.
 
 ---
 
-## 🚀 Step 3: Deploy the Apps Script Proxy (Seamless Background Booking)
+## 📧 Step 3: Configure SMTP Email Credentials
 
-To trigger GitHub Actions from the background without redirecting the user to GitHub's website, we use a free **Google Apps Script Web App** to act as a secure intermediary holding your GitHub token.
+The booking system sends confirmation emails when bookings succeed. You will need to obtain SMTP credentials from your email provider:
 
-1. Go to [Google Apps Script Dashboard](https://script.google.com/).
+### If using Gmail (Recommended):
+1. Go to your [Google Account Settings](https://myaccount.google.com/).
+2. Enable **2-Step Verification** in the Security tab (required for App Passwords).
+3. Search for **App Passwords** in the search bar.
+4. Create a new App Password (e.g., name it `Slot Booking`).
+5. Copy the generated **16-character code**. This will be your `SMTP_PASSWORD`.
+6. Your Gmail SMTP details:
+   * **SMTP Host:** `smtp.gmail.com`
+   * **SMTP Port:** `587`
+   * **SMTP Username:** Your full Gmail address
+
+---
+
+## 🔑 Step 4: Add Secrets to GitHub
+
+Your private keys and credentials must be stored securely. Do **not** commit them to your repository files.
+
+1. Go to your repository on GitHub: `SahooShuvranshu/slot`.
+2. Go to **Settings** -> **Secrets and variables** -> **Actions**.
+3. Click **New repository secret** and add the following keys:
+
+| Secret Name | Description / Value to Paste |
+| :--- | :--- |
+| `GOOGLE_SERVICE_ACCOUNT_KEY` | Open the downloaded JSON key file, copy **everything** inside it, and paste it. |
+| `GOOGLE_CALENDAR_ID` | Type `primary` (to sync with your main calendar) or your Gmail address. |
+| `SMTP_SERVER` | Your email provider's SMTP host (e.g., `smtp.gmail.com`). |
+| `SMTP_PORT` | The SMTP port (type `587` for TLS or `465` for SSL). |
+| `SMTP_USERNAME` | Your full email address (e.g., `your-email@gmail.com`). |
+| `SMTP_PASSWORD` | Your email password (or the **16-character Google App Password**). |
+
+---
+
+## 🚀 Step 5: Deploy the Background Proxy (Google Apps Script)
+
+To process bookings in the background without exposing your keys or redirecting users to GitHub's website, deploy a Google Apps Script Web App:
+
+1. Go to [Google Apps Script](https://script.google.com/).
 2. Click **➕ New Project**.
-3. Replace the default code with the following script:
+3. Replace the default code with the following:
 
 ```javascript
 function doPost(e) {
-  // Retrieve the GitHub Token securely stored in Script Properties
   var token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN");
   var owner = "SahooShuvranshu";
   var repo = "slot";
@@ -91,66 +130,19 @@ function doPost(e) {
 }
 ```
 
-4. **Add your GitHub Personal Access Token (PAT):**
+4. **Add your GitHub Personal Access Token:**
    * Go to **Project Settings** (the gear icon on the left).
    * Scroll down to **Script Properties** and click **Add script property**.
-   * Set Property to: `GITHUB_TOKEN`.
-   * Set Value to: *Your GitHub Personal Access Token (with `contents: write` permissions).*
+   * Set Property: `GITHUB_TOKEN`.
+   * Set Value: *Your GitHub Personal Access Token (created with `repo` or `contents: write` permissions).*
    * Click **Save script properties**.
 
-5. **Deploy as a Web App:**
-   * Click **Deploy** -> **New deployment** (top right).
-   * Select **Web app** as the deployment type (click the gear icon).
+5. **Deploy the Web App:**
+   * Click **Deploy** -> **New deployment**.
+   * Click the gear icon next to "Select type" and choose **Web app**.
    * Set **Execute as:** `Me (your-email@gmail.com)`.
-   * Set **Who has access:** `Anyone` (this lets the booking form call it).
-   * Click **Deploy**.
-   * Copy the **Web App URL** provided at the end.
+   * Set **Who has access:** `Anyone`.
+   * Click **Deploy**, authorize permissions if requested, and copy the **Web App URL**.
 
-6. **Add the URL to your webpage:**
+6. **Link Web App in code:**
    * Open [slot/index.html](file:///d:/Projects/SahooShuvranshu%20Website/slot/index.html) and replace `https://script.google.com/macros/s/YOUR_APPS_SCRIPT_DEPLOYMENT_ID/exec` with your copied Web App URL.
-
----
-
-## 🔑 Step 4: Add Secrets to GitHub
-
-Your credentials must be stored securely as GitHub Repository Secrets to protect your private key.
-
-1. Go to your GitHub repository: `SahooShuvranshu/slot` (or the repository running the action).
-2. Go to **Settings** -> **Secrets and variables** -> **Actions**.
-3. Click **New repository secret** and add the following two keys:
-
-### Secret 1: `GOOGLE_SERVICE_ACCOUNT_KEY`
-* **Value:** Open the downloaded JSON key file, copy **everything** inside it, and paste it directly.
-
-### Secret 2: `GOOGLE_CALENDAR_ID`
-* **Value:** Your calendar email address (e.g., `your-email@gmail.com`). 
-  * *Note: If you are using your default calendar, you can also just type `primary`.*
-
-### Secret 3: `SMTP_SERVER`
-* **Value:** Your SMTP host server address (e.g., `smtp.gmail.com`).
-
-### Secret 4: `SMTP_PORT`
-* **Value:** Your SMTP server port (usually `587` for TLS or `465` for SSL).
-
-### Secret 5: `SMTP_USERNAME`
-* **Value:** Your email address (e.g., `your-email@gmail.com`).
-
-### Secret 6: `SMTP_PASSWORD`
-* **Value:** Your email account password (or a **Google App Password** if you use Gmail).
-
----
-
-## 🤝 Step 5: How Meeting Links are Managed
-
-The booking system generates links based on the platform selected by the user:
-
-### 1. Google Meet
-* **Link Generation:** Google Calendar API handles link generation on Google's servers. 
-* **Details:** The sync script automatically requests event conferencing. A unique Google Meet invitation link is generated and attached to the calendar entry immediately.
-
-### 2. Zoom
-* **Link Generation:** Free API generation for Zoom requires complex OAuth configurations.
-* **Fallback Setup:** If you wish to use Zoom, edit your personal meeting room link directly in [slot/scripts/sync_google_calendar.js](file:///d:/Projects/SahooShuvranshu%20Website/slot/scripts/sync_google_calendar.js) (Line 101):
-  ```javascript
-  location = "https://zoom.us/j/YOUR_PERSONAL_ROOM_ID";
-  ```
