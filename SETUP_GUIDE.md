@@ -126,6 +126,18 @@ Your credentials must be stored securely as GitHub Repository Secrets to protect
 * **Value:** Your calendar email address (e.g., `your-email@gmail.com`). 
   * *Note: If you are using your default calendar, you can also just type `primary`.*
 
+### Secret 3: `SMTP_SERVER`
+* **Value:** Your SMTP host server address (e.g., `smtp.gmail.com`).
+
+### Secret 4: `SMTP_PORT`
+* **Value:** Your SMTP server port (usually `587` for TLS or `465` for SSL).
+
+### Secret 5: `SMTP_USERNAME`
+* **Value:** Your email address (e.g., `your-email@gmail.com`).
+
+### Secret 6: `SMTP_PASSWORD`
+* **Value:** Your email account password (or a **Google App Password** if you use Gmail).
+
 ---
 
 ## 🤝 Step 5: How Meeting Links are Managed

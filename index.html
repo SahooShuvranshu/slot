@@ -345,7 +345,7 @@
                 body: JSON.stringify(appointmentData)
             })
             .then(() => {
-                showCustomAlert('Success', 'Appointment request submitted successfully! Your booking will sync automatically in the background.');
+                showCustomAlert('Success', 'Appointment scheduled successfully! You will receive a confirmation email shortly.');
                 // Reset form
                 document.getElementById('bookingForm').reset();
                 dateInput.setAttribute('min', today);

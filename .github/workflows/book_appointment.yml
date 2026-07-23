@@ -37,6 +37,19 @@ jobs:
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
         run: node slot/scripts/sync_google_calendar.js
 
+      - name: Install dependencies
+        run: npm install nodemailer
+
+      - name: Send confirmation email
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          APPOINTMENT_DATA: ${{ github.event.client_payload && toJson(github.event.client_payload) || '' }}
+          SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: node slot/scripts/send_email.js
+
       - name: Commit and Push Calendar Update
         run: |
           git config --global user.name "github-actions[bot]"
