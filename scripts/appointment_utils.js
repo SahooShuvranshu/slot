@@ -159,15 +159,17 @@ function validateAppointment(input, options = {}) {
         meetLink = candidate;
     }
 
-    // Optional Gemini enrichment fields (never fail booking on harmless AI labels)
-    const rawCategory = sanitizeOptionalText(input.category, 40);
+    // Optional Gemini enrichment fields (supports nested input.ai or top-level keys)
+    const ai = (input.ai && typeof input.ai === 'object') ? input.ai : {};
+    const rawCategory = sanitizeOptionalText(ai.category ?? input.category, 40);
     const category = ALLOWED_CATEGORIES.includes(rawCategory) ? rawCategory : 'General';
-    const friendlyOpening = sanitizeOptionalText(input.friendlyOpening, 280);
-    const aiSummary = sanitizeOptionalText(input.aiSummary, 240);
+    const friendlyOpening = sanitizeOptionalText(ai.friendlyOpening ?? input.friendlyOpening, 280);
+    const aiSummary = sanitizeOptionalText(ai.aiSummary ?? input.aiSummary, 240);
 
+    const rawBullets = Array.isArray(ai.prepBullets) ? ai.prepBullets : input.prepBullets;
     let prepBullets = [];
-    if (Array.isArray(input.prepBullets)) {
-        prepBullets = input.prepBullets
+    if (Array.isArray(rawBullets)) {
+        prepBullets = rawBullets
             .map(item => sanitizeOptionalText(item, 180))
             .filter(Boolean)
             .slice(0, 3);

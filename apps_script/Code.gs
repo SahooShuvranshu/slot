@@ -69,23 +69,27 @@ function runGeminiTriage(booking) {
 
   try {
     var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+    var body = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+        maxOutputTokens: 350
+      }
+    };
+
     var res = UrlFetchApp.fetch(url, {
       method: 'post',
       contentType: 'application/json',
       headers: {
         'x-goog-api-key': apiKey
       },
-      payload: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.2
-        }
-      }),
+      payload: JSON.stringify(body),
       muteHttpExceptions: true
     });
 
     if (res.getResponseCode() < 200 || res.getResponseCode() >= 300) {
+      Logger.log('Gemini triage HTTP ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
       return fallback;
     }
 
@@ -109,6 +113,7 @@ function runGeminiTriage(booking) {
       friendlyOpening: String(parsed.friendlyOpening || '').trim().slice(0, 280)
     };
   } catch (err) {
+    Logger.log('Gemini triage error: ' + err);
     return fallback;
   }
 }
@@ -162,6 +167,10 @@ function createCalendarEvent(booking, triage) {
       }
     };
     options.conferenceDataVersion = 1;
+  }
+
+  if (typeof Calendar === 'undefined') {
+    throw new Error('Google Calendar API service is not enabled in Apps Script (Services -> Google Calendar API).');
   }
 
   var created = Calendar.Events.insert(eventResource, 'primary', options);
@@ -233,6 +242,7 @@ function doPost(e) {
       contentType: 'application/json',
       payload: JSON.stringify({
         event_type: 'new_booking',
+        // GitHub repository_dispatch allows AT MOST 10 top-level properties in client_payload (this has 8).
         client_payload: {
           name: name,
           email: email,
@@ -241,10 +251,12 @@ function doPost(e) {
           platform: platform,
           notes: notes,
           meetLink: calResult.meetLink,
-          category: triage.category,
-          aiSummary: triage.aiSummary,
-          prepBullets: triage.prepBullets,
-          friendlyOpening: triage.friendlyOpening
+          ai: {
+            category: triage.category,
+            aiSummary: triage.aiSummary,
+            prepBullets: triage.prepBullets,
+            friendlyOpening: triage.friendlyOpening
+          }
         }
       }),
       muteHttpExceptions: true
@@ -254,8 +266,10 @@ function doPost(e) {
     if (code >= 200 && code < 300) {
       return jsonResponse({ ok: true });
     }
+    Logger.log('GitHub dispatch HTTP ' + code + ': ' + response.getContentText().slice(0, 400));
     return jsonResponse({ ok: false, error: 'GitHub dispatch failed (' + code + ').' });
   } catch (err) {
-    return jsonResponse({ ok: false, error: 'Invalid request payload.' });
+    Logger.log('doPost error: ' + err);
+    return jsonResponse({ ok: false, error: 'Server error: ' + String(err && err.message ? err.message : err).slice(0, 180) });
   }
 }

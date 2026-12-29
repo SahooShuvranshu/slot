@@ -227,14 +227,22 @@
         submitBtn.textContent = 'Submitting...';
         submitBtn.disabled = true;
 
-        // Google Apps Script Web Apps do not always return CORS headers for custom JSON POSTs.
-        // Using text/plain keeps it a simple CORS request when the script responds with JSON.
+        const controller = new AbortController();
+        const slowHintTimer = setTimeout(function () {
+            submitBtn.textContent = 'Finalizing booking...';
+        }, 4000);
+        const timeoutTimer = setTimeout(function () {
+            controller.abort();
+        }, 25000);
+
+        // Google Apps Script Web Apps respond with CORS on 302->200 for text/plain simple POSTs.
         fetch(APPS_SCRIPT_URL, {
             method: 'POST',
             headers: {
                 'Content-Type': 'text/plain;charset=utf-8'
             },
-            body: JSON.stringify(appointmentData)
+            body: JSON.stringify(appointmentData),
+            signal: controller.signal
         })
             .then(async (res) => {
                 if (!res.ok) {
@@ -255,12 +263,17 @@
             })
             .catch((error) => {
                 console.error('Booking failed:', error);
+                const msg = error.name === 'AbortError'
+                    ? 'The booking server took too long to respond (timeout after 25s).'
+                    : (error.message || 'network error');
                 showCustomAlert(
                     'Submission Failed',
-                    `Could not confirm your booking right now (${error.message || 'network error'}). Please try again or email ${CONTACT_EMAIL}.`
+                    `Could not confirm your booking right now (${msg}). Please try again or email ${CONTACT_EMAIL}.`
                 );
             })
             .finally(() => {
+                clearTimeout(slowHintTimer);
+                clearTimeout(timeoutTimer);
                 submitBtn.textContent = originalBtnText;
                 submitBtn.disabled = false;
             });

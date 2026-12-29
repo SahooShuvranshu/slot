@@ -65,6 +65,27 @@ assert.strictEqual(valid.prepBullets.length, 3, 'prepBullets must be capped at 3
 const unknownCat = validateAppointment({ ...valid, category: 'RandomUnlistedLabel' });
 assert.strictEqual(unknownCat.category, 'General', 'Unknown category must fall back to General');
 
+// Nested `ai` object (GitHub repository_dispatch <= 10 top-level properties)
+const nestedPayload = {
+    name: valid.name,
+    email: valid.email,
+    date: valid.date,
+    time: valid.time,
+    platform: valid.platform,
+    notes: valid.notes,
+    meetLink: valid.meetLink,
+    ai: {
+        category: 'Freelance',
+        friendlyOpening: 'Looking forward to discussing your project!',
+        aiSummary: 'Freelance inquiry.',
+        prepBullets: ['Scope', 'Budget']
+    }
+};
+assert.ok(Object.keys(nestedPayload).length <= 10, 'client_payload must stay <= 10 top-level keys');
+const nestedValidated = validateAppointment(nestedPayload);
+assert.strictEqual(nestedValidated.category, 'Freelance');
+assert.strictEqual(nestedValidated.prepBullets.length, 2);
+
 assert.throws(
     () => validateAppointment({ ...valid, meetLink: 'https://evil.example/phish' }),
     /Invalid Google Meet link/,
