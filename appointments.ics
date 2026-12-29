@@ -14,4 +14,14 @@ LOCATION:Google Meet
 DESCRIPTION:Platform: Google Meet\nLocal Time: 2027-01-02 12:00 IST (UTC+5:30)\n\nAgenda / Notes:\nTalk About Crystal Studio labs Roadmap For 2027
 STATUS:CONFIRMED
 END:VEVENT
+BEGIN:VEVENT
+UID:20270102T043000Z-910e5cb9@sahooshuvranshu.is-a.dev
+DTSTAMP:20261229T181413Z
+DTSTART:20270102T043000Z
+DTEND:20270102T053000Z
+SUMMARY:Appointment: Crystal Studio Labs (Google Meet)
+LOCATION:Google Meet
+DESCRIPTION:Platform: Google Meet\nLocal Time: 2027-01-02 10:00 IST (UTC+5:30)\n\nAgenda / Notes:\nDiscuss About Crystal Studio Labs Roadmap for 2027!
+STATUS:CONFIRMED
+END:VEVENT
 END:VCALENDAR
