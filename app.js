@@ -252,10 +252,12 @@
                 if (data && data.ok === false) {
                     throw new Error(data.error || 'Booking rejected by server.');
                 }
-                if (stamp) bookedDtStarts.add(stamp);
+                if (stamp && (!data || data.status !== 'pending')) bookedDtStarts.add(stamp);
                 showCustomAlert(
-                    'Request Submitted',
-                    `Your request for ${date} at ${time} IST (${platform}) has been queued! Watch your inbox for the confirmation email and calendar invite.`
+                    'Request Received',
+                    data && data.status === 'pending'
+                        ? `Your request for ${date} at ${time} IST (${platform}) has been submitted and is awaiting approval. You'll receive an email confirmation once approved!`
+                        : `Your request for ${date} at ${time} IST (${platform}) has been queued! Watch your inbox for the confirmation email and calendar invite.`
                 );
                 form.reset();
                 dateInput.setAttribute('min', getTodayIST());

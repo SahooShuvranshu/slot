@@ -11,6 +11,7 @@ const ICS_FILE_PATH = path.join(ROOT_DIR, 'appointments.ics');
 const SLOTS_FILE_PATH = path.join(ROOT_DIR, 'slots.json');
 
 const GOOGLE_MEET_REGEX = /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i;
+const APPS_SCRIPT_URL_REGEX = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?/;
 
 function loadSlots() {
     const raw = fs.readFileSync(SLOTS_FILE_PATH, 'utf-8');
@@ -175,6 +176,18 @@ function validateAppointment(input, options = {}) {
             .slice(0, 3);
     }
 
+    // Optional one-click approve/reject URLs (strictly allowlisted to Apps Script Web Apps)
+    let approveUrl = '';
+    let rejectUrl = '';
+    const rawApprove = ai.approveUrl ?? input.approveUrl;
+    const rawReject = ai.rejectUrl ?? input.rejectUrl;
+    if (rawApprove && APPS_SCRIPT_URL_REGEX.test(String(rawApprove).trim())) {
+        approveUrl = String(rawApprove).trim();
+    }
+    if (rawReject && APPS_SCRIPT_URL_REGEX.test(String(rawReject).trim())) {
+        rejectUrl = String(rawReject).trim();
+    }
+
     return {
         name,
         email,
@@ -186,7 +199,9 @@ function validateAppointment(input, options = {}) {
         category,
         friendlyOpening,
         aiSummary,
-        prepBullets
+        prepBullets,
+        approveUrl,
+        rejectUrl
     };
 }
 

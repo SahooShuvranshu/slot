@@ -4,7 +4,7 @@ on:
   issues:
     types: [opened]
   repository_dispatch:
-    types: [new_booking]
+    types: [booking_requested, new_booking, booking_rejected]
 
 permissions:
   contents: write
@@ -38,13 +38,16 @@ jobs:
             npm install --no-audit --no-fund
           fi
 
+      # Only APPROVED bookings (new_booking / issue) lock the slot in appointments.ics
       - name: Validate & Generate ICS Event
+        if: github.event_name == 'issues' || github.event.action == 'new_booking'
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           APPOINTMENT_DATA: ${{ github.event.client_payload && toJson(github.event.client_payload) || '' }}
         run: node scripts/generate_ics.js
 
-      - name: Sync to Google Calendar (optional)
+      - name: Sync to Google Calendar (optional fallback)
+        if: github.event_name == 'issues' || github.event.action == 'new_booking'
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           APPOINTMENT_DATA: ${{ github.event.client_payload && toJson(github.event.client_payload) || '' }}
@@ -54,8 +57,9 @@ jobs:
           ENABLE_CALENDAR_INVITES: ${{ vars.ENABLE_CALENDAR_INVITES }}
         run: node scripts/sync_google_calendar.js
 
-      - name: Send confirmation emails (optional)
+      - name: Send booking emails
         env:
+          BOOKING_ACTION: ${{ github.event.action || 'new_booking' }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           APPOINTMENT_DATA: ${{ github.event.client_payload && toJson(github.event.client_payload) || '' }}
           SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
@@ -65,6 +69,7 @@ jobs:
         run: node scripts/send_email.js
 
       - name: Commit and Push Calendar Update
+        if: github.event_name == 'issues' || github.event.action == 'new_booking'
         env:
           TRIGGER_EVENT: ${{ github.event_name }}
         run: |

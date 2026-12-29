@@ -86,6 +86,18 @@ const nestedValidated = validateAppointment(nestedPayload);
 assert.strictEqual(nestedValidated.category, 'Freelance');
 assert.strictEqual(nestedValidated.prepBullets.length, 2);
 
+// Approval URL allowlist check (only Apps Script /exec? URLs accepted)
+const withApproval = validateAppointment({
+    ...nestedPayload,
+    ai: {
+        ...nestedPayload.ai,
+        approveUrl: 'https://script.google.com/macros/s/AKfycbTest123/exec?action=approve&id=1&token=abc',
+        rejectUrl: 'https://evil.example/steal?action=reject'
+    }
+});
+assert.ok(withApproval.approveUrl.startsWith('https://script.google.com/macros/s/'));
+assert.strictEqual(withApproval.rejectUrl, '', 'Non-Apps-Script approval URL must be ignored');
+
 assert.throws(
     () => validateAppointment({ ...valid, meetLink: 'https://evil.example/phish' }),
     /Invalid Google Meet link/,
