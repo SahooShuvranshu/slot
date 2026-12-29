@@ -1,148 +1,141 @@
-# 📅 Complete Setup Guide: Google Calendar & SMTP Sync
+# 📅 Complete Setup Guide: Google Calendar, SMTP & Apps Script
 
-This guide provides step-by-step instructions to configure your slot booking system. Once completed, appointments scheduled on your website will automatically:
-1. Sync to your **Google Calendar** in real-time.
-2. Generate **Google Meet** links automatically if selected.
-3. Dispatch **SMTP Confirmation Emails** to both you and the booker in the background.
+This guide configures your weekend booking system (`SahooShuvranshu/slot`). Once set up, bookings submitted on **[sahooshuvranshu.is-a.dev/slot/](https://sahooshuvranshu.is-a.dev/slot/)** will automatically:
 
----
-
-## 🛠️ Step 1: Create a Google Cloud Project & Service Account
-
-A Google Service Account is a special "bot" account that allows GitHub Actions to securely interact with your Google Calendar API without exposing your personal Google password.
-
-1. **Open the Google Cloud Console:**
-   * Go to the [Google Cloud Console](https://console.cloud.google.com/).
-   * If you don't have a project, click the project dropdown in the top-left and select **New Project**. Name it `slot-booking` and click **Create**.
-
-2. **Enable the Google Calendar API:**
-   * In the top search bar, type **Google Calendar API**.
-   * Click on the API from the list and click the blue **Enable** button.
-
-3. **Create the Service Account:**
-   * Go to the Navigation Menu (☰) in the top-left corner -> **IAM & Admin** -> **Service Accounts**.
-   * Click **➕ Create Service Account** at the top.
-   * Enter a name (e.g., `calendar-bot`).
-   * Click **Create and Continue**, then click **Continue** (you do not need to assign project roles).
-   * Click **Done**.
-
-4. **Download the Service Account Key:**
-   * In the Service Accounts list, click on the email address of the account you just created.
-   * Go to the **Keys** tab at the top.
-   * Click **Add Key** -> **Create new key**.
-   * Choose **JSON** and click **Create**.
-   * A JSON file will download to your computer. Keep this file safe; you will need to copy its contents in Step 3.
+1. Validate the booking server-side (**weekends only**, valid **IST `UTC+5:30`** slot, no double-booking).
+2. Append the event to **`appointments.ics`** (so future visitors see booked slots disabled automatically).
+3. *(Optional)* Sync the event to your **Google Calendar** in real time.
+4. *(Optional)* Send **SMTP confirmation emails** with a one-click `appointment.ics` attachment to both you and the guest.
 
 ---
 
-## 📅 Step 2: Share Your Primary Google Calendar
+## 🛠️ Step 1: Create a Google Cloud Service Account (Optional)
 
-By default, the Service Account has no access to your calendar. You must grant it permission to write events to your calendar.
+A Service Account lets GitHub Actions add events to your calendar without storing your personal Google password.
 
-1. **Copy the Service Account Email:**
-   * Open the downloaded JSON key file and copy the value of `"client_email"` (it will look like `calendar-bot@your-project-id.iam.gserviceaccount.com`).
-
-2. **Add the Service Account to Google Calendar:**
-   * Open [Google Calendar](https://calendar.google.com/).
-   * On the left sidebar under "My calendars", hover over your primary calendar (usually named after you), click the three dots (⋮), and select **Settings and sharing**.
-   * Scroll down to the **Share with specific people or groups** section.
-   * Click **➕ Add people**.
-   * Paste the copied `"client_email"` address.
-   * Under **Permissions**, select **Make changes to events**.
-     * *Note: If you select "See all event details", the sync will fail because the bot will not have permission to write new events.*
-   * Click **Send**.
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create/select a project (e.g., `slot-booking`).
+2. Search for **Google Calendar API** and click **Enable**.
+3. Go to **IAM & Admin** → **Service Accounts** → **Create Service Account** (e.g., `calendar-bot`).
+4. Open the created account → **Keys** tab → **Add Key** → **Create new key** → **JSON** and download it.
 
 ---
 
-## 📧 Step 3: Configure SMTP Email Credentials
+## 📅 Step 2: Share Your Google Calendar with the Service Account
 
-The booking system sends confirmation emails when bookings succeed. You will need to obtain SMTP credentials from your email provider:
+1. Copy `"client_email"` from the downloaded JSON key (e.g., `calendar-bot@your-project-id.iam.gserviceaccount.com`).
+2. Open [Google Calendar](https://calendar.google.com/) → hover your calendar → **Settings and sharing**.
+3. Under **Share with specific people or groups**, click **Add people**, paste `"client_email"`, and set permission to **Make changes to events**.
+4. Scroll to **Integrate calendar** and copy your **Calendar ID** (usually your Gmail address).
+
+> **Important:** Do **not** set `GOOGLE_CALENDAR_ID` to `primary`! With a Service Account, `primary` points to the bot's own empty calendar — always use your actual Calendar ID / Gmail address.
+>
+> **Note on Google Meet & Calendar Invites:** Personal `@gmail.com` calendars reject Service Account `attendees` and `hangoutsMeet` creation unless you have Google Workspace with Domain-Wide Delegation. By default both are disabled so sync succeeds cleanly; guests still get a one-click `appointment.ics` invite via SMTP. If you use Google Workspace with DWD, set repository variables `ENABLE_GOOGLE_MEET=true` and/or `ENABLE_CALENDAR_INVITES=true`.
+
+---
+
+## 📧 Step 3: Configure SMTP Email Credentials (Optional)
 
 ### If using Zoho Mail with your custom domain:
-1. Go to your [Zoho Mail Security Center](https://accounts.zoho.com/).
-2. Enable **Two-Factor Authentication (TFA)** if it is not already active.
-3. Scroll to the **App Passwords** section and click **Generate New Password**.
-4. Enter a name (e.g., `GitHub Actions Booking`) and click **Generate**.
-5. Copy the generated **app-specific password**. This will be your `SMTP_PASSWORD`.
-6. Your Zoho SMTP details:
-   * **SMTP Host:** `smtp.zoho.com` (or `smtp.zoho.in` if your account is registered in India, or `smtp.zoho.eu` in Europe).
-   * **SMTP Port:** `465` (SSL) or `587` (TLS).
-   * **SMTP Username:** Your custom domain email address (e.g., `contact@sahooshuvranshu.is-a.dev`).
+1. Open [Zoho Mail Security Center](https://accounts.zoho.com/) and enable **Two-Factor Authentication**.
+2. Under **App Passwords**, generate a new password (e.g., `GitHub Actions Booking`) — this is your `SMTP_PASSWORD`.
+3. Zoho SMTP settings:
+   - **Host:** `smtp.zoho.com` (`smtp.zoho.in` for India, `smtp.zoho.eu` for Europe)
+   - **Port:** `465` (SSL) or `587` (TLS)
+   - **Username:** `contact@sahooshuvranshu.is-a.dev`
 
 ---
 
 ## 🔑 Step 4: Add Secrets to GitHub
 
-Your private keys and credentials must be stored securely. Do **not** commit them to your repository files.
+Go to `SahooShuvranshu/slot` → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
 
-1. Go to your repository on GitHub: `SahooShuvranshu/slot`.
-2. Go to **Settings** -> **Secrets and variables** -> **Actions**.
-3. Click **New repository secret** and add the following keys:
-
-| Secret Name | Description / Value to Paste |
+| Secret Name | Value |
 | :--- | :--- |
-| `GOOGLE_SERVICE_ACCOUNT_KEY` | Open the downloaded JSON key file, copy **everything** inside it, and paste it. |
-| `GOOGLE_CALENDAR_ID` | Type `primary` (to sync with your main calendar) or your Gmail address. |
-| `SMTP_SERVER` | Type `smtp.zoho.com` (or `smtp.zoho.in`). |
-| `SMTP_PORT` | Type `465` (secure SSL connection) or `587` (TLS connection). |
-| `SMTP_USERNAME` | Your custom Zoho domain email (e.g., `contact@sahooshuvranshu.is-a.dev`). |
-| `SMTP_PASSWORD` | Paste the **app-specific password** generated in Step 3. |
+| `GOOGLE_SERVICE_ACCOUNT_KEY` | Entire contents of the downloaded Service Account JSON key |
+| `GOOGLE_CALENDAR_ID` | Your actual Calendar ID / Gmail address (not `primary`) |
+| `SMTP_SERVER` | e.g., `smtp.zoho.com` or `smtp.zoho.in` |
+| `SMTP_PORT` | `465` (SSL) or `587` (TLS) |
+| `SMTP_USERNAME` | e.g., `contact@sahooshuvranshu.is-a.dev` |
+| `SMTP_PASSWORD` | App-specific SMTP password |
 
 ---
 
-## 🚀 Step 5: Deploy the Background Proxy (Google Apps Script)
+## 🚀 Step 5: Deploy the Google Apps Script Proxy
 
-To process bookings in the background without exposing your keys or redirecting users to GitHub's website, deploy a Google Apps Script Web App:
+This keeps your GitHub token completely private while letting visitors submit bookings from the static page:
 
-1. Go to [Google Apps Script](https://script.google.com/).
-2. Click **➕ New Project**.
-3. Replace the default code with the following:
+1. Go to [Google Apps Script](https://script.google.com/) → **New Project**.
+2. Paste this code (includes server-side weekend validation & basic payload checks):
 
 ```javascript
+const ALLOWED_SLOTS = ['10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
+const ALLOWED_PLATFORMS = ['Google Meet', 'Zoom'];
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 function doPost(e) {
-  var token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN");
-  var owner = "SahooShuvranshu";
-  var repo = "slot";
-  
-  var payload = JSON.parse(e.postData.contents);
-  
-  var url = "https://api.github.com/repos/" + owner + "/" + repo + "/dispatches";
-  var options = {
-    "method": "post",
-    "headers": {
-      "Authorization": "token " + token,
-      "Accept": "application/vnd.github.v3+json",
-      "User-Agent": "GoogleAppsScriptProxy"
-    },
-    "contentType": "application/json",
-    "payload": JSON.stringify({
-      "event_type": "new_booking",
-      "client_payload": payload
-    }),
-    "muteHttpExceptions": true
-  };
-  
-  var response = UrlFetchApp.fetch(url, options);
-  return ContentService.createTextOutput(JSON.stringify({
-    status: response.getResponseCode(),
-    body: response.getContentText()
-  })).setMimeType(ContentService.MimeType.JSON);
+  try {
+    var payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var name = String(payload.name || '').trim();
+    var email = String(payload.email || '').trim();
+    var date = String(payload.date || '').trim();
+    var time = String(payload.time || '').trim();
+    var platform = String(payload.platform || '').trim();
+    var notes = String(payload.notes || '').trim();
+
+    if (!name || name.length > 100) return jsonResponse({ ok: false, error: 'Invalid name.' });
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResponse({ ok: false, error: 'Invalid email.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return jsonResponse({ ok: false, error: 'Invalid date.' });
+
+    var parts = date.split('-').map(Number);
+    var utcDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    var day = utcDate.getUTCDay();
+    if (day !== 0 && day !== 6) {
+      return jsonResponse({ ok: false, error: 'Appointments are weekends only (IST).' });
+    }
+    if (ALLOWED_SLOTS.indexOf(time) === -1) return jsonResponse({ ok: false, error: 'Invalid time slot.' });
+    if (ALLOWED_PLATFORMS.indexOf(platform) === -1) return jsonResponse({ ok: false, error: 'Invalid platform.' });
+    if (notes.length > 1000) return jsonResponse({ ok: false, error: 'Notes too long.' });
+
+    var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+    if (!token) return jsonResponse({ ok: false, error: 'Server token not configured.' });
+
+    var url = 'https://api.github.com/repos/SahooShuvranshu/slot/dispatches';
+    var response = UrlFetchApp.fetch(url, {
+      method: 'post',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'SahooShuvranshu-Slot-Proxy'
+      },
+      contentType: 'application/json',
+      payload: JSON.stringify({
+        event_type: 'new_booking',
+        client_payload: { name: name, email: email, date: date, time: time, platform: platform, notes: notes }
+      }),
+      muteHttpExceptions: true
+    });
+
+    var code = response.getResponseCode();
+    if (code >= 200 && code < 300) {
+      return jsonResponse({ ok: true });
+    }
+    return jsonResponse({ ok: false, error: 'GitHub dispatch failed (' + code + ').' });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'Invalid request payload.' });
+  }
 }
 ```
 
-4. **Add your GitHub Personal Access Token:**
-   * Go to **Project Settings** (the gear icon on the left).
-   * Scroll down to **Script Properties** and click **Add script property**.
-   * Set Property: `GITHUB_TOKEN`.
-   * Set Value: *Your GitHub Personal Access Token (created with `repo` or `contents: write` permissions).*
-   * Click **Save script properties**.
+3. Go to **Project Settings** → **Script Properties** → add **`GITHUB_TOKEN`** with a **fine-grained GitHub PAT** scoped **only** to `SahooShuvranshu/slot` (`Contents: Read and write`).
+4. Click **Deploy** → **New deployment** → **Web app**:
+   - **Execute as:** `Me`
+   - **Who has access:** `Anyone`
+5. Copy the deployed Web App URL and paste it into [`config.js`](config.js) under `appsScriptUrl`.
 
-5. **Deploy the Web App:**
-   * Click **Deploy** -> **New deployment**.
-   * Click the gear icon next to "Select type" and choose **Web app**.
-   * Set **Execute as:** `Me (your-email@gmail.com)`.
-   * Set **Who has access:** `Anyone`.
-   * Click **Deploy**, authorize permissions if requested, and copy the **Web App URL**.
-
-6. **Link Web App in code:**
-   * Open [slot/index.html](file:///d:/Projects/SahooShuvranshu%20Website/slot/index.html) and replace `https://script.google.com/macros/s/YOUR_APPS_SCRIPT_DEPLOYMENT_ID/exec` with your copied Web App URL.
+> **Tip:** To avoid spam triggering excess GitHub Actions runs, consider adding a simple honeypot field or Cloudflare Turnstile in front of the proxy if you ever get unwanted traffic.

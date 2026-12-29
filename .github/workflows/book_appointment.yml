@@ -10,10 +10,17 @@ permissions:
   contents: write
   issues: write
 
+# Prevent concurrent bookings from overwriting appointments.ics
+concurrency:
+  group: slot-booking-pipeline
+  cancel-in-progress: false
+
 jobs:
   add_appointment:
     if: github.event_name == 'repository_dispatch' || contains(github.event.issue.labels.*.name, 'appointment')
     runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Kolkata
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,26 +28,33 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-index: '20'
+          node-version: '22'
 
-      - name: Generate ICS Event
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Validate & Generate ICS Event
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           APPOINTMENT_DATA: ${{ github.event.client_payload && toJson(github.event.client_payload) || '' }}
-        run: node slot/scripts/generate_ics.js
+        run: node scripts/generate_ics.js
 
-      - name: Sync to Google Calendar
+      - name: Sync to Google Calendar (optional)
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           APPOINTMENT_DATA: ${{ github.event.client_payload && toJson(github.event.client_payload) || '' }}
           GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
-        run: node slot/scripts/sync_google_calendar.js
+          ENABLE_GOOGLE_MEET: ${{ vars.ENABLE_GOOGLE_MEET }}
+          ENABLE_CALENDAR_INVITES: ${{ vars.ENABLE_CALENDAR_INVITES }}
+        run: node scripts/sync_google_calendar.js
 
-      - name: Install dependencies
-        run: npm install nodemailer
-
-      - name: Send confirmation email
+      - name: Send confirmation emails (optional)
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
           APPOINTMENT_DATA: ${{ github.event.client_payload && toJson(github.event.client_payload) || '' }}
@@ -48,19 +62,23 @@ jobs:
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-        run: node slot/scripts/send_email.js
+        run: node scripts/send_email.js
 
       - name: Commit and Push Calendar Update
+        env:
+          TRIGGER_EVENT: ${{ github.event_name }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add slot/appointments.ics
-          git commit -m "docs: book appointment from trigger ${{ github.event_name }}" || echo "No changes to commit"
+          git add appointments.ics
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "chore(calendar): book appointment from ${TRIGGER_EVENT}"
           git push
 
       - name: Close Issue
         if: github.event_name == 'issues'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          gh issue close ${{ github.event.issue.number }} --comment "Appointment scheduled successfully and synchronized with Google Calendar!"
+          gh issue close "$ISSUE_NUMBER" --comment "Appointment recorded in appointments.ics. Optional calendar sync and email notification steps have completed."

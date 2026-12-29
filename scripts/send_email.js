@@ -1,72 +1,106 @@
+const crypto = require('crypto');
 const nodemailer = require('nodemailer');
+const {
+    parseAppointmentInput,
+    validateAppointment,
+    toISTDateRange,
+    formatICSDate,
+    buildICSFileHeader,
+    buildVEventBlock
+} = require('./appointment_utils');
 
 const smtpServer = process.env.SMTP_SERVER;
-const smtpPort = process.env.SMTP_PORT;
+const smtpPort = process.env.SMTP_PORT || '587';
 const smtpUsername = process.env.SMTP_USERNAME;
 const smtpPassword = process.env.SMTP_PASSWORD;
-const issueBody = process.env.ISSUE_BODY || '';
-const appointmentDataRaw = process.env.APPOINTMENT_DATA || '';
 
-if (!smtpServer || !smtpUsername || !smtpPassword) {
-    console.log('SMTP credentials not configured. Skipping email notification.');
-    process.exit(0);
+function buildInviteAttachment(appointment, range) {
+    const dtStart = formatICSDate(range.startDate);
+    const dtStamp = formatICSDate(new Date());
+    const uid = `${dtStart}-${crypto.randomBytes(4).toString('hex')}@sahooshuvranshu.is-a.dev`;
+    const header = buildICSFileHeader();
+    const insertIndex = header.lastIndexOf('END:VCALENDAR');
+    const vevent = buildVEventBlock({ appointment, range, uid, dtStamp });
+    return header.slice(0, insertIndex) + vevent + header.slice(insertIndex);
 }
 
-// 1. Parse appointment data
-let appointment;
-try {
-    if (appointmentDataRaw.trim()) {
-        appointment = JSON.parse(appointmentDataRaw);
-    } else {
-        const dataMatch = issueBody.match(/<!-- APPOINTMENT_DATA\r?\n([\s\S]*?)\r?\n-->/);
-        if (!dataMatch) {
-            throw new Error('No APPOINTMENT_DATA match found in issue body.');
+async function run() {
+    if (!smtpServer || !smtpUsername || !smtpPassword) {
+        console.log('SMTP credentials not configured. Skipping email notification.');
+        return;
+    }
+
+    const raw = parseAppointmentInput(process.env);
+    const appointment = validateAppointment(raw);
+    const range = toISTDateRange(appointment.date, appointment.time);
+    const inviteICS = buildInviteAttachment(appointment, range);
+
+    const port = parseInt(smtpPort, 10);
+    const transporter = nodemailer.createTransport({
+        host: smtpServer,
+        port,
+        secure: port === 465,
+        auth: {
+            user: smtpUsername,
+            pass: smtpPassword
         }
-        appointment = JSON.parse(dataMatch[1].trim());
-    }
-} catch (e) {
-    console.error('Failed to parse appointment JSON:', e);
-    process.exit(1);
+    });
+
+    const icsAttachment = {
+        filename: 'appointment.ics',
+        content: inviteICS,
+        contentType: 'text/calendar; charset=utf-8; method=PUBLISH'
+    };
+
+    // 1. Confirmation to the guest
+    await transporter.sendMail({
+        from: `"Shuvransu Sekhar Sahoo" <${smtpUsername}>`,
+        to: appointment.email,
+        subject: `Appointment Confirmed: ${appointment.date} at ${appointment.time} IST`,
+        text: [
+            `Hello ${appointment.name},`,
+            '',
+            'Your weekend slot has been scheduled.',
+            '',
+            'Details:',
+            `- Date: ${appointment.date}`,
+            `- Time: ${appointment.time} IST (UTC+5:30)`,
+            `- Duration: 60 minutes`,
+            `- Platform: ${appointment.platform}`,
+            `- Notes: ${appointment.notes || 'None'}`,
+            '',
+            'An appointment.ics file is attached so you can add it to your calendar in one click.',
+            'I will follow up with the meeting link before the session.',
+            '',
+            '— Shuvransu Sekhar Sahoo',
+            'https://sahooshuvranshu.is-a.dev/'
+        ].join('\n'),
+        attachments: [icsAttachment]
+    });
+
+    // 2. Notification to the owner (reply directly to guest)
+    await transporter.sendMail({
+        from: `"Slot Booking Bot" <${smtpUsername}>`,
+        to: smtpUsername,
+        replyTo: appointment.email,
+        subject: `New Booking: ${appointment.name} — ${appointment.date} ${appointment.time} IST`,
+        text: [
+            'A new appointment has been booked:',
+            '',
+            `- Name: ${appointment.name}`,
+            `- Email: ${appointment.email}`,
+            `- Date: ${appointment.date}`,
+            `- Time: ${appointment.time} IST (UTC+5:30)`,
+            `- Platform: ${appointment.platform}`,
+            `- Notes: ${appointment.notes || 'None'}`
+        ].join('\n'),
+        attachments: [icsAttachment]
+    });
+
+    console.log(`Confirmation emails sent to guest (${appointment.email}) and owner.`);
 }
 
-const { name, email, date, time, platform, notes } = appointment;
-
-// 2. Configure Transporter
-const transporter = nodemailer.createTransport({
-    host: smtpServer,
-    port: parseInt(smtpPort || '587'),
-    secure: smtpPort === '465', // true for 465, false for other ports
-    auth: {
-        user: smtpUsername,
-        pass: smtpPassword
-    }
-});
-
-// 3. Setup email content
-const mailOptions = {
-    from: `"Appointments" <${smtpUsername}>`,
-    to: `${email}, ${smtpUsername}`, // Sends confirmation to guest and owner
-    subject: `Appointment Booking Confirmed: ${name}`,
-    text: `Hello ${name},
-
-Your appointment has been successfully scheduled.
-
-Details:
-- Date: ${date}
-- Time: ${time}
-- Platform: ${platform}
-- Notes: ${notes || 'None'}
-
-A calendar invitation has also been sent to your email.
-
-Thank you!`,
-};
-
-// 4. Send Mail
-transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-        console.error('Failed to send email:', error);
-        process.exit(1);
-    }
-    console.log('Email sent successfully:', info.response);
+run().catch((e) => {
+    console.error('Failed to send email:', e.message || e);
+    process.exit(1);
 });

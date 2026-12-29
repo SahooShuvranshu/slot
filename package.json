@@ -1,0 +1,17 @@
+{
+  "name": "sahooshuvranshu-slot",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Serverless weekend appointment booking system for sahooshuvranshu.is-a.dev/slot/",
+  "scripts": {
+    "test": "node scripts/verify.js",
+    "check": "node --check scripts/appointment_utils.js && node --check scripts/generate_ics.js && node --check scripts/sync_google_calendar.js && node --check scripts/send_email.js && node --check app.js && node --check config.js && node --check snow.js"
+  },
+  "dependencies": {
+    "nodemailer": "^6.10.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
