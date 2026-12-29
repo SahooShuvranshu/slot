@@ -7,7 +7,8 @@ const {
     toISTDateRange,
     formatICSDate,
     escapeICS,
-    isSlotBooked
+    isSlotBooked,
+    buildVEventBlock
 } = require('./appointment_utils');
 const { generateICS } = require('./generate_ics');
 
@@ -48,9 +49,27 @@ const valid = validateAppointment({
     date: nextSaturday,
     time: '10:00',
     platform: 'Google Meet',
-    notes: 'Discuss ML pipeline, models; and timelines\nThanks!'
+    notes: 'Discuss ML pipeline, models; and timelines\nThanks!',
+    meetLink: 'https://meet.google.com/abc-defg-hij',
+    category: 'AI/ML',
+    friendlyOpening: 'Excited to chat about your ML pipeline!',
+    aiSummary: 'Wants feedback on ML pipeline architecture and timeline.',
+    prepBullets: ['Review pipeline scope', 'Discuss model choices', 'Outline milestones', 'Extra bullet ignored']
 });
 assert.strictEqual(valid.name, 'Jane Doe');
+assert.strictEqual(valid.meetLink, 'https://meet.google.com/abc-defg-hij');
+assert.strictEqual(valid.category, 'AI/ML');
+assert.strictEqual(valid.prepBullets.length, 3, 'prepBullets must be capped at 3 items');
+
+// Unknown AI category gracefully defaults to General
+const unknownCat = validateAppointment({ ...valid, category: 'RandomUnlistedLabel' });
+assert.strictEqual(unknownCat.category, 'General', 'Unknown category must fall back to General');
+
+assert.throws(
+    () => validateAppointment({ ...valid, meetLink: 'https://evil.example/phish' }),
+    /Invalid Google Meet link/,
+    'Non-Meet URLs must be rejected'
+);
 
 assert.throws(
     () => validateAppointment({ ...valid, date: nextMonday }),
@@ -82,7 +101,18 @@ assert.throws(
     'Unknown platform must be rejected'
 );
 
-// 4. ICS generation + double-booking prevention in temp file
+// 4. Public vs private ICS privacy check
+const eventRange = toISTDateRange(valid.date, valid.time);
+const privateEvent = buildVEventBlock({
+    appointment: valid,
+    range: eventRange,
+    uid: 'test-private@sahooshuvranshu.is-a.dev',
+    dtStamp: '20261229T000000Z',
+    includePrivateDetails: true
+});
+assert.ok(privateEvent.includes('https://meet.google.com/abc-defg-hij'), 'Private emailed ICS must include Meet link');
+
+// 5. ICS generation + double-booking prevention in temp file
 const tmpFile = path.join(os.tmpdir(), `slot-verify-${Date.now()}.ics`);
 try {
     const res = generateICS(valid, tmpFile);
@@ -91,6 +121,9 @@ try {
     assert.ok(written.includes('END:VEVENT\r\nEND:VCALENDAR\r\n'), 'No mixed LF/CRLF around END:VEVENT');
     assert.ok(written.includes('@sahooshuvranshu.is-a.dev'), 'UID must use current domain');
     assert.ok(written.includes('Discuss ML pipeline\\, models\\; and timelines\\nThanks!'), 'Notes must be RFC 5545 escaped');
+    assert.ok(!written.includes('meet.google.com'), 'Public appointments.ics must NOT leak Meet link');
+    assert.ok(!written.includes('jane@example.com'), 'Public appointments.ics must NOT leak guest email');
+    assert.ok(!written.includes('Review pipeline scope'), 'Public appointments.ics must NOT leak AI prep bullets');
     assert.ok(isSlotBooked(written, formatICSDate(res.range.startDate)), 'Booked slot must be detected');
 
     assert.throws(

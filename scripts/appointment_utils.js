@@ -4,10 +4,13 @@ const path = require('path');
 const DEFAULT_TIMEZONE = 'Asia/Kolkata';
 const DEFAULT_OFFSET = '+05:30';
 const ALLOWED_PLATFORMS = ['Google Meet', 'Zoom'];
+const ALLOWED_CATEGORIES = ['Freelance', 'AI/ML', 'Mentoring', 'Collaboration', 'General'];
 const SLOT_DURATION_MINUTES = 60;
 const ROOT_DIR = path.join(__dirname, '..');
 const ICS_FILE_PATH = path.join(ROOT_DIR, 'appointments.ics');
 const SLOTS_FILE_PATH = path.join(ROOT_DIR, 'slots.json');
+
+const GOOGLE_MEET_REGEX = /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i;
 
 function loadSlots() {
     const raw = fs.readFileSync(SLOTS_FILE_PATH, 'utf-8');
@@ -73,6 +76,11 @@ function getTodayISTString(now = new Date()) {
         day: '2-digit'
     });
     return formatter.format(now);
+}
+
+function sanitizeOptionalText(value, maxLen) {
+    if (value === undefined || value === null) return '';
+    return stripControlChars(value).replace(/\r?\n/g, ' ').trim().slice(0, maxLen);
 }
 
 function validateAppointment(input, options = {}) {
@@ -141,7 +149,43 @@ function validateAppointment(input, options = {}) {
         throw new Error('Notes must be 1000 characters or fewer.');
     }
 
-    return { name, email, date, time, platform, notes };
+    // Optional Google Meet link (strictly allowlisted to meet.google.com)
+    let meetLink = '';
+    if (input.meetLink !== undefined && input.meetLink !== null && String(input.meetLink).trim() !== '') {
+        const candidate = String(input.meetLink).trim();
+        if (!GOOGLE_MEET_REGEX.test(candidate)) {
+            throw new Error('Invalid Google Meet link URL.');
+        }
+        meetLink = candidate;
+    }
+
+    // Optional Gemini enrichment fields (never fail booking on harmless AI labels)
+    const rawCategory = sanitizeOptionalText(input.category, 40);
+    const category = ALLOWED_CATEGORIES.includes(rawCategory) ? rawCategory : 'General';
+    const friendlyOpening = sanitizeOptionalText(input.friendlyOpening, 280);
+    const aiSummary = sanitizeOptionalText(input.aiSummary, 240);
+
+    let prepBullets = [];
+    if (Array.isArray(input.prepBullets)) {
+        prepBullets = input.prepBullets
+            .map(item => sanitizeOptionalText(item, 180))
+            .filter(Boolean)
+            .slice(0, 3);
+    }
+
+    return {
+        name,
+        email,
+        date,
+        time,
+        platform,
+        notes,
+        meetLink,
+        category,
+        friendlyOpening,
+        aiSummary,
+        prepBullets
+    };
 }
 
 function isSlotBooked(icsContent, targetDtStart) {
@@ -163,16 +207,28 @@ function buildICSFileHeader() {
     ].join('\r\n');
 }
 
-function buildVEventBlock({ appointment, range, uid, dtStamp }) {
+function buildVEventBlock({ appointment, range, uid, dtStamp, includePrivateDetails = false }) {
     const dtStart = formatICSDate(range.startDate);
     const dtEnd = formatICSDate(range.endDate);
     const summary = `Appointment: ${appointment.name} (${appointment.platform})`;
-    const descriptionLines = [
+    const location = includePrivateDetails && appointment.meetLink
+        ? appointment.meetLink
+        : appointment.platform;
+
+    const descriptionParts = [
         `Platform: ${appointment.platform}`,
-        `Local Time: ${appointment.date} ${appointment.time} IST (UTC+5:30)`,
+        `Local Time: ${appointment.date} ${appointment.time} IST (UTC+5:30)`
+    ];
+
+    // Keep Meet links out of the public repo appointments.ics; include them only in emailed invites.
+    if (includePrivateDetails && appointment.meetLink) {
+        descriptionParts.push(`Google Meet Link: ${appointment.meetLink}`);
+    }
+
+    descriptionParts.push(
         '',
         appointment.notes ? `Agenda / Notes:\n${appointment.notes}` : 'No notes provided.'
-    ].join('\n');
+    );
 
     return [
         'BEGIN:VEVENT',
@@ -181,8 +237,8 @@ function buildVEventBlock({ appointment, range, uid, dtStamp }) {
         `DTSTART:${dtStart}`,
         `DTEND:${dtEnd}`,
         `SUMMARY:${escapeICS(summary)}`,
-        `LOCATION:${escapeICS(appointment.platform)}`,
-        `DESCRIPTION:${escapeICS(descriptionLines)}`,
+        `LOCATION:${escapeICS(location)}`,
+        `DESCRIPTION:${escapeICS(descriptionParts.join('\n'))}`,
         'STATUS:CONFIRMED',
         'END:VEVENT'
     ].join('\r\n') + '\r\n';
@@ -192,6 +248,7 @@ module.exports = {
     DEFAULT_TIMEZONE,
     DEFAULT_OFFSET,
     ALLOWED_PLATFORMS,
+    ALLOWED_CATEGORIES,
     SLOT_DURATION_MINUTES,
     ROOT_DIR,
     ICS_FILE_PATH,
