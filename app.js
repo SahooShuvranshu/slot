@@ -233,7 +233,7 @@
         }, 4000);
         const timeoutTimer = setTimeout(function () {
             controller.abort();
-        }, 25000);
+        }, 45000);
 
         // Google Apps Script Web Apps respond with CORS on 302->200 for text/plain simple POSTs.
         fetch(APPS_SCRIPT_URL, {
@@ -264,7 +264,7 @@
             .catch((error) => {
                 console.error('Booking failed:', error);
                 const msg = error.name === 'AbortError'
-                    ? 'The booking server took too long to respond (timeout after 25s).'
+                    ? 'The booking server took too long to respond (timeout after 45s). Please check your inbox before re-submitting.'
                     : (error.message || 'network error');
                 showCustomAlert(
                     'Submission Failed',
