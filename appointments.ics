@@ -4,4 +4,14 @@ PRODID:-//Shuvransu Sekhar Sahoo//Slot Booking System//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-TIMEZONE:Asia/Kolkata
+BEGIN:VEVENT
+UID:20270102T043000Z-06712247@sahooshuvranshu.is-a.dev
+DTSTAMP:20261230T144945Z
+DTSTART:20270102T043000Z
+DTEND:20270102T053000Z
+SUMMARY:Appointment: Crystal Studio Labs (Zoom)
+LOCATION:Zoom
+DESCRIPTION:Platform: Zoom\nLocal Time: 2027-01-02 10:00 IST (UTC+5:30)\n\nAgenda / Notes:\nDisscusing about Future Roadmap Of Crystal Studio Labs For 2027
+STATUS:CONFIRMED
+END:VEVENT
 END:VCALENDAR
